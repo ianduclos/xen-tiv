@@ -66,6 +66,7 @@ The full comparison is printed by `uv run xen-tiv check-weights`; `--help` lists
 
 - No listeners’ ratings of two-note intervals in 31-EDO are known. Even a small set would allow fitting the weights as in 12 tones, and testing the roughness model used here instead.
 - Would another roughness model, or one that includes harmonicity, place the tritone where listeners do?
+- Should harmonicity be part of the measure, or stay separate from it? The TIV scores how smooth a chord’s intervals are, not whether the whole chord fits one harmonic series.
 - The TIV gives a chord and its mirror image the same consonance. In 31 there are many more such pairs. Does that matter to listeners?
 
 Ideas and corrections are welcome: [open an issue](https://github.com/ianduclos/xen-tiv/issues).
