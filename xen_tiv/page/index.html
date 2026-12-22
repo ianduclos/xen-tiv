@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xen-TIV</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="flexoki.css">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="page.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <h1>xen-<span>TIV</span></h1>
+    <button id="now" type="button" class="now sounds"><span id="name"></span> <span id="reading"></span></button>
+    <span id="tuning" class="choices" role="radiogroup" aria-label="Tuning">
+      <label><input type="radio" name="tuning" value="equal" checked><span>31-EDO</span></label>
+      <label><input type="radio" name="tuning" value="just"><span>Adaptive JI</span></label>
+    </span>
+    <span id="sound" class="choices" role="radiogroup" aria-label="Sound">
+      <label><input type="radio" name="sound" value="synth" checked><span>Synth</span></label>
+      <label><input type="radio" name="sound" value="piano"><span>Piano</span></label>
+    </span>
+    <label><input id="bass" type="checkbox"> Implied fundamental</label>
+    <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+  </div>
+  <div id="tabs" class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-about" aria-controls="about-panel">About</button>
+    <button type="button" role="tab" id="tab-chords" aria-controls="chords-panel">Chords</button>
+    <button type="button" role="tab" id="tab-steps" aria-controls="steps-panel">Step by step</button>
+    <button type="button" role="tab" id="tab-progression" aria-controls="progression-panel">Progression</button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="settings-panel">Settings</button>
+    <button id="help-open" type="button" class="help-open" aria-expanded="false" aria-controls="help">Help</button>
+  </div>
+  <p id="muted" class="small muted" hidden>This page is silent. Turn its sound on again in Settings.</p>
+  <p id="starting" class="small starting-note" hidden>Loading…</p>
+  <p id="problem" class="problem" role="alert" hidden></p>
+</header>
+
+<div class="workspace">
+<div class="stage">
+
+<section id="choosing" class="choosing" aria-label="Which chords are used">
+  <button type="button" class="fold choosing-fold" data-folds="chord-selection" aria-controls="chord-selection">Chord selection</button>
+  <div id="chord-selection">
+  <div class="options">
+    <span id="size" class="choices" role="radiogroup" aria-label="Notes in a chord">
+      <label><input type="radio" name="size" value="3"><span>3 notes</span></label>
+      <label><input type="radio" name="size" value="4"><span>4 notes</span></label>
+      <label><input type="radio" name="size" value="5"><span>5 notes</span></label>
+    </span>
+    <label>Mode <select id="scale"><option value="">Any</option></select></label>
+    <label id="scale-root-label" hidden>from <select id="scale-root"></select></label>
+  </div>
+  <div class="ranges">
+    <div>
+      <div class="heading-line"><h2>Consonance</h2><span class="small"><span id="shape-count">0</span> chord shapes</span></div>
+      <div id="consonance"></div>
+    </div>
+    <div class="distance">
+      <div class="heading-line"><h2>Distance between chords</h2></div>
+      <div id="distance"></div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<div class="path">
+  <div id="history" class="history" aria-label="The chords so far"></div>
+  <button id="back" type="button">Back</button>
+  <button id="hold" type="button">Play</button>
+  <button id="next-chord" type="button" class="main">Next chord</button>
+</div>
+
+<main>
+
+<section id="chords-panel" class="working" role="tabpanel" aria-labelledby="tab-chords" hidden>
+  <div class="list">
+    <div class="row headings chord-columns"><span>Chord</span><span>Steps</span><span>Ratios</span><span>Roughness in JI</span><span>Consonance</span></div>
+    <div id="chords"></div>
+    <p id="chords-more" class="small"></p>
+  </div>
+</section>
+
+<section id="steps-panel" class="working" role="tabpanel" aria-labelledby="tab-steps" hidden>
+  <div class="two-columns">
+    <div class="current">
+      <h2>Current chord</h2>
+      <table>
+        <thead><tr><th>Note</th><th>Step</th><th>Hz</th><th>Cents</th></tr></thead>
+        <tbody id="notes"></tbody>
+      </table>
+      <p id="no-ratios" class="small" hidden>No ratios: played in 31-EDO.</p>
+      <div class="heading-line">
+        <h2>Mode</h2>
+        <button id="hear-mode" type="button">Play scale</button>
+      </div>
+      <p id="mode" class="mode"></p>
+    </div>
+    <div class="candidates">
+      <div class="list">
+        <div class="row headings next-columns"><span>Chord</span><span>Ratios</span><span>Distance</span><span>Consonance</span></div>
+        <div id="here"></div>
+        <div id="next"></div>
+        <p id="next-more" class="small"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="progression-panel" role="tabpanel" aria-labelledby="tab-progression" hidden>
+  <div class="controls">
+    <label>Length <input id="length" type="number" min="3" max="32" value="8"></label>
+    <label>Seed <input id="seed" type="number" min="0" max="2147483647" value="1"></label>
+    <button id="make" type="button" class="main">Make</button>
+    <button id="another" type="button">Another</button>
+    <span class="playing-controls">
+      <button id="play" type="button" class="main play">Play</button>
+      <label>Seconds per chord <input id="seconds" type="number" min="0.3" max="20" step="0.1" value="1"></label>
+    </span>
+  </div>
+  <div id="made" hidden>
+    <div id="progression" class="progression"></div>
+    <div class="heading-line voices-heading"><h2>Tension and voices</h2>
+      <p class="small key"><span class="key-now"></span>Actual tension <span class="key-before"></span>Requested tension: drag to change that chord only</p>
+      <button id="straighten" type="button">Reset curve</button></div>
+    <div id="curves" class="curves"></div>
+    <p id="voices-summary" class="small"></p>
+    <div class="heading-line saving"><p id="made-with" class="small"></p>
+      <span class="exports">Save as <a id="export-wav" download>WAV</a> <a id="export-json" download>JSON</a>
+        <button id="import" type="button">Import JSON</button><input id="import-file" type="file" accept=".json,application/json" hidden></span>
+    </div>
+  </div>
+</section>
+
+
+<section id="settings-panel" class="settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+  <h2>Sound</h2>
+  <p><label><input id="playback" type="checkbox" checked> Play sound in this page</label></p>
+  <p class="small">Turn it off when another program makes the sound. The page keeps time and goes on sending OSC.</p>
+
+  <div id="osc-elsewhere" hidden>
+  <h2>OSC</h2>
+  <p>Browsers cannot send OSC, so it is not available on this web site. To connect xen-TIV to Max, Pure Data or anything else, <a href="https://github.com/ianduclos/xen-tiv">download it</a> and run it on your computer. The page is the same.</p>
+  </div>
+
+  <div id="osc-settings">
+  <h2>OSC connection</h2>
+  <form id="osc-form">
+    <p><label><input id="osc-on" type="checkbox"> Send and hear OSC</label></p>
+    <div class="fields">
+      <label for="osc-send_host">Send to computer</label><input id="osc-send_host" type="text" spellcheck="false"><span class="small">127.0.0.1 is this one</span>
+      <label for="osc-send_port">Send to port</label><input id="osc-send_port" class="plain" type="number" min="1024" max="65535"><span class="small">your patch listens here</span>
+      <label for="osc-hear_port">Hear on port</label><input id="osc-hear_port" class="plain" type="number" min="1024" max="65535"><span class="small">your patch sends here</span>
+      <label for="osc-root">Addresses begin with</label><input id="osc-root" type="text" spellcheck="false"><span class="small">change it if it clashes with something of yours</span>
+    </div>
+    <p><label><input id="osc-hear_network" type="checkbox"> Let other computers on the network control the page</label></p>
+    <div class="saving-line"><button type="submit" class="main">Save</button> <button id="osc-test" type="button">Send a test note</button> <span id="osc-state" class="small" role="status"></span></div>
+  </form>
+  <dl class="monitor">
+    <dt>Last sent</dt><dd><code id="osc-last-sent">nothing yet</code></dd>
+    <dt>Last heard</dt><dd><code id="osc-last-heard">nothing yet</code></dd>
+  </dl>
+
+  <h2>Get going</h2>
+  <p>Give each voice an oscillator. A message says which voice, its pitch in Hz, and 1 or 0 for on or off. Voices 1 to 5 are the chord, from the lowest up; voice 0 is the implied fundamental, the bass:</p>
+  <p class="big"><code data-osc="ROOT/voice 1 261.63 1"></code></p>
+  <p>To control the page, send it a word:</p>
+  <p class="big"><code data-osc="ROOT/next"></code></p>
+  <div class="patches">
+    <div><h3>Max</h3>
+<pre data-osc="[udpreceive SEND_PORT]
+|
+[route ROOT/voice]
+|
+[route 0 1 2 3 4 5]
+|
+[unpack 0. 0]   Hz, on
+
+(ROOT/next)
+|
+[udpsend 127.0.0.1 HEAR_PORT]"></pre></div>
+    <div><h3>Pure Data</h3>
+<pre data-osc="[netreceive -u -b SEND_PORT]
+|
+[oscparse]
+|
+[list trim]
+|
+[route ROOTWORDS]
+|
+[route voice]
+|
+[route 0 1 2 3 4 5]
+|
+[unpack f f]   Hz, on"></pre></div>
+    <div><h3>Python</h3>
+<pre data-osc="# pip install python-osc
+from pythonosc.udp_client import (
+    SimpleUDPClient)
+
+page = SimpleUDPClient(
+    &quot;127.0.0.1&quot;, HEAR_PORT)
+page.send_message(
+    &quot;ROOT/next&quot;, [])"></pre></div>
+  </div>
+  <p class="small">The page must be open, and clicked once: browsers allow sound only after a click. Play scale is not sent.</p>
+
+  <h2>What the page sends</h2>
+  <table class="messages"><tbody id="osc-sent"></tbody></table>
+
+  <h2>What the page understands</h2>
+  <p class="small">Messages without a value are buttons. Numbers outside a range are brought into it.</p>
+  <table class="messages"><tbody id="osc-heard"></tbody></table>
+  </div>
+</section>
+
+<section id="about-panel" class="about" role="tabpanel" aria-labelledby="tab-about" hidden>
+  <p class="title">The Tonal Interval Vector in <span class="together">31-EDO</span></p>
+  <h2>What this is</h2>
+  <p>xen-TIV adapts the Tonal Interval Vector (TIV) of <a href="https://doi.org/10.1080/09298215.2016.1182192">Bernardes et al. (2016)</a> from 12 tones to 31 equal steps per octave (31-EDO). The TIV represents chords as points in a space: the further from the centre, the more consonant the chord, and the closer two chords are, the more related.</p>
+  <p>xen-TIV also offers optional retuning of each chord to just intonation where its ratios allow it, a voice-leading algorithm for writing chord progressions, and a search for the least rough seven-note mode around a chord.</p>
+  <p>xen-TIV is an independent implementation based on the paper. For the original 12-tone measure, see <a href="https://github.com/aframires/TIVlib">TIV.lib</a>.</p>
+
+  <h2>Tabs:</h2>
+  <dl>
+    <dt>Chords</dt><dd>Every chord 31-EDO can make with 3, 4 or 5 notes, ranked by consonance: 145 shapes with 3 notes, 1,015 with 4 and 5,481 with 5, each counted once whatever note it starts on. Press one to hear it, then take it to Step by step.</dd>
+    <dt>Step by step</dt><dd>Move from chord to chord yourself. The list holds every chord that fits the consonance and distance ranges, number of notes (3 to 5) and mode you set, sorted by distance. Choose one, or let Next chord pick.</dd>
+    <dt>Progression</dt><dd>Let the program write a voice-led loop inside the same ranges, following a tension curve you can redraw. Save it as sound (WAV) or data (JSON), and import the JSON to open it again.</dd>
+  </dl>
+  <p>In both Step by step and Progression, the keyboard at the bottom plays the mode of the chord you hear. <em>Help</em>, at the top right, explains each control.</p>
+
+  <h2>Why 31-EDO?</h2>
+  <p>31-EDO is one of the best-known xenharmonic temperaments. It belongs to the long tradition of meantone tuning, and is fine-grained enough to approximate many traditional non-Western scales, as well as idiosyncratic ones of its own.</p>
+  <p><a href="https://dbnl.org/tekst/huyg003oeuv10_01/huyg003oeuv10_01_0051.php">Huygens (1691)</a> described the division of the octave into 31 equal parts, and Fokker had an organ built for it in 1950 (<a href="http://www.huygens-fokker.org/docs/fokkerorg.html">Fokker, 1955</a>). Diatonic harmony and notation carry over, with the third 5/4 and the seventh 7/4 within about 1 cent of just intonation. The price is a fifth 5 cents flat.</p>
+  <p>Its small step, 39 cents, reaches scales that 12 tones cannot. A third of 9 steps lies halfway between minor and major, within a cent of 11/9. Maqamat such as <a href="https://www.maqamworld.com/en/maqam/rast.php">Rast</a> and <a href="https://www.maqamworld.com/en/maqam/bayati.php">Bayati</a> are built on neutral intervals of this kind. The gamelan’s <a href="https://en.wikipedia.org/wiki/Slendro">slendro</a>, five nearly equal steps, and <a href="https://en.wikipedia.org/wiki/Pelog">pelog</a>, seven unequal ones, can also be roughly approximated.</p>
+  <p>Other scales are made by stacking a single interval. <a href="https://en.xen.wiki/w/Mothra">Mothra</a> stacks 6 steps, close to 8/7, and three of them make a fifth. <a href="https://en.xen.wiki/w/Orwell">Orwell</a> stacks 7 steps, close to 7/6. <a href="https://en.xen.wiki/w/Miracle">Miracle</a> stacks 3 steps, close to 15/14, and six of them make a fifth. Their melodies are unfamiliar, but their scale degrees can produce consonant chords. All of these scales can be found in the Mode menu.</p>
+  <p>The method can be adapted to other equal divisions of the octave.</p>
+
+  <h2>Method</h2>
+  <p>The TIV is a Fourier transform of a chord’s notes, with one weight per coefficient. For 12 tones, the weights were derived from listeners’ ratings of two-note intervals (<a href="https://doi.org/10.2307/40285624">Huron, 1994</a>). In the absence of comparable ratings for 31, xen-TIV fits them to a psychoacoustic model of roughness (<a href="https://doi.org/10.1121/1.408175">Sethares, 1993</a>, after <a href="https://doi.org/10.1121/1.1909741">Plomp and Levelt, 1965</a>): how much the overtones of two notes beat against each other. A chord and its mirror image, such as major and minor, always tie. Roughness is measured in both tunings; TIV consonance, which ranks the chords, is scored in 31-EDO.</p>
+  <p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7032667/">Harrison and Pearce (2020)</a> find that consonance also depends on harmonicity and familiarity, which this measure does not cover.</p>
+
+  <h2>How it compares at 12 tones</h2>
+  <p>As a check, the same method was applied to 12 tones and compared with the weights published by Bernardes et al. (2016).</p>
+  <div class="tables">
+    <table>
+      <thead><tr><th>Coefficient</th><th>Derived</th><th>Bernardes</th></tr></thead>
+      <tbody id="weights"></tbody>
+    </table>
+    <table>
+      <thead><tr><th>Interval</th><th>Derived</th><th>Bernardes</th><th>Ratings</th></tr></thead>
+      <tbody id="intervals"></tbody>
+    </table>
+  </div>
+  <p id="correlations" class="small"></p>
+  <div id="comparison-chart" class="comparison-chart"></div>
+  <p class="small key comparison-key"><span class="key-now"></span>Derived <span class="key-before"></span>Bernardes <span class="key-rating"></span>Listeners’ ratings</p>
+  <p class="small">Each set is scaled to the same average and spread.</p>
+  <p>The derived weights rate the tritone as slightly more consonant than both thirds. Listeners, and the published weights, rate the tritone clearly less consonant than the thirds.</p>
+
+  <h2>Background</h2>
+  <p>The project was inspired by a Pure Data patch shown by Gilberto Bernardes in a master’s course at the Faculdade de Engenharia da Universidade do Porto (FEUP), which combined chord consonance with voice leading to generate progressions. The idea was to select a range of chords, neither too consonant nor too dissonant, and connect them with smooth voice leading, so that the generated progressions were both interesting and coherent.</p>
+  <p>xen-TIV began as a compositional tool for applying this idea to microtonal harmony, from non-Western musical traditions to experiments with tuning and timbre. This version reduces the tool to its core so other musicians and researchers can use it and build on it.</p>
+
+  <h2>Contact</h2>
+  <p>xen-TIV is made by Ian Duclos. The code is on <a href="https://github.com/ianduclos/xen-tiv">GitHub</a>. Ideas and corrections are welcome.</p>
+
+  <h2>References</h2>
+  <ul class="references">
+    <li>G. Bernardes, D. Cocharro, M. Caetano, C. Guedes and M. E. P. Davies (2016). A multi-level tonal interval space for modelling pitch relatedness and musical consonance. <em>Journal of New Music Research</em> 45(4), 281–294. <a href="https://doi.org/10.1080/09298215.2016.1182192">doi:10.1080/09298215.2016.1182192</a></li>
+    <li>A. Ramires, G. Bernardes, M. E. P. Davies and X. Serra (2020). TIV.lib: an open-source library for the tonal description of musical audio. <em>Proceedings of the 23rd International Conference on Digital Audio Effects (DAFx-20)</em>, Vienna. <a href="https://arxiv.org/abs/2008.11529">arXiv:2008.11529</a>, code at <a href="https://github.com/aframires/TIVlib">github.com/aframires/TIVlib</a></li>
+    <li>P. M. C. Harrison and M. T. Pearce (2020). Simultaneous consonance in music perception and composition. <em>Psychological Review</em> 127(2). <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7032667/">PMC7032667</a></li>
+    <li>C. Huygens (1691). Lettre touchant le cycle harmonique. In <em>Œuvres complètes</em>, volume X. <a href="https://dbnl.org/tekst/huyg003oeuv10_01/huyg003oeuv10_01_0051.php">dbnl.org</a></li>
+    <li>A. D. Fokker (1955). Equal temperament and the thirty-one-keyed organ. <a href="http://www.huygens-fokker.org/docs/fokkerorg.html">huygens-fokker.org</a></li>
+    <li>W. A. Sethares (1998). <em>Tuning, Timbre, Spectrum, Scale</em>. Springer. The average slendro, after Surjodiningrat, Sudarjana and Susanto.</li>
+    <li>D. Huron (1994). Interval-class content in equally tempered pitch-class sets: common scales exhibit optimum tonal consonance. <em>Music Perception</em> 11(3), 289–305. <a href="https://doi.org/10.2307/40285624">doi:10.2307/40285624</a></li>
+    <li>R. Plomp and W. J. M. Levelt (1965). Tonal consonance and critical bandwidth. <em>Journal of the Acoustical Society of America</em> 38(4), 548–560. <a href="https://doi.org/10.1121/1.1909741">doi:10.1121/1.1909741</a></li>
+    <li>W. A. Sethares (1993). Local consonance and the relationship between timbre and scale. <em>Journal of the Acoustical Society of America</em> 94(3), 1218–1228. <a href="https://doi.org/10.1121/1.408175">doi:10.1121/1.408175</a></li>
+  </ul>
+  <p class="small">Piano: <a href="https://github.com/sfzinstruments/SalamanderGrandPiano">Salamander Grand Piano</a> by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC-BY 3.0</a>.</p>
+</section>
+
+</main>
+
+<footer class="keyboard" aria-label="Keyboard: the chord's mode in a fixed range">
+  <button type="button" class="fold" data-folds="keyboard-body" aria-controls="keyboard-body">Keyboard</button>
+  <div id="keyboard-body">
+    <p id="keys-hint" class="small"><span id="keys-mode"></span> Click and slide across the keys, or type A to <span id="last-letter">K</span>.</p>
+    <div id="keys" class="keys"></div>
+    <p id="no-keys" class="small" hidden>No seven-note mode holds this chord.</p>
+  </div>
+</footer>
+
+</div>
+
+<aside class="side" aria-label="Measures of the chord heard">
+  <button type="button" class="fold" data-folds="measures" data-from="1100" aria-controls="measures">Measures</button>
+  <div id="measures">
+    <p id="measured" class="small"></p>
+
+    <h2>TIV</h2>
+    <dl class="figures">
+      <dt>Consonance</dt><dd id="consonance-now"></dd>
+      <dt>Distance from the chord before</dt><dd id="distance-now"></dd>
+    </dl>
+
+    <h2>Roughness</h2>
+    <dl class="bars">
+      <dt>31-EDO</dt><dd><span class="bar-track"><span id="rough-equal"></span></span><span id="rough-equal-value"></span></dd>
+      <dt>Adaptive JI</dt><dd><span class="bar-track"><span id="rough-just"></span></span><span id="rough-just-value"></span></dd>
+    </dl>
+    <p id="rough-change" class="small"></p>
+
+    <h2>Coefficients</h2>
+    <div id="vector" class="vector"></div>
+    <div id="enlarged" class="enlarged" hidden><div id="enlarged-picture"></div><p id="enlarged-text" class="small"></p></div>
+    <p class="small key"><span class="key-now"></span>This chord <span id="before-key"><span class="key-before"></span>The one before</span></p>
+  </div>
+</aside>
+
+</div>
+
+<div id="help" class="help" role="dialog" aria-label="Help" hidden>
+  <div class="heading-line"><h2>Help</h2><button id="help-close" type="button" aria-label="Close help">Close</button></div>
+
+  <dl class="for-chords">
+    <dt>The list</dt><dd>One row for each chord shape, with the most consonant first. Press a row to hear it, again to stop; opening another tab stops it too. <em>Steps</em> are counted from its lowest note.</dd>
+    <dt>Roughness in JI</dt><dd>How much more or less the chord beats in Adaptive JI than in 31-EDO, as it sounds from this list. Below zero is smoother. It does not affect the order: the TIV alone ranks the chords.</dd>
+  </dl>
+  <dl class="for-steps">
+    <dt>Next chord</dt><dd>Picks a chord from the list at random. To choose one yourself, press it in the list.</dd>
+    <dt>Play, Stop</dt><dd>Holds the chord, or stops it.</dd>
+    <dt>Back</dt><dd>Returns to the chord before. The last 8 chords are in the row beside it; press one to go back to it.</dd>
+    <dt>Voices</dt><dd>The voices move so that the biggest jump is as small as possible, whichever inversion that gives.</dd>
+    <dt>Mode</dt><dd>The least rough seven-note mode that contains the chord, or the mode you chose. The chord’s own notes are in black.</dd>
+    <dt>Cents</dt><dd>How far each note is from its 31-EDO step.</dd>
+  </dl>
+  <dl class="for-progression">
+    <dt>Make, Another</dt><dd>Make writes a loop of the length you set; the last chord leads back to the first. The same seed and settings give the same chords. Another takes the next seed.</dd>
+    <dt>Numbers</dt><dd>Drag them up or down, or type.</dd>
+    <dt>Tension</dt><dd>Half how dissonant a chord is, half how far it is from the one before. Drag a ring to change that chord alone: it becomes the chord closest to that tension that also suits its neighbours.</dd>
+    <dt>Voices</dt><dd>One line per voice, flat where it holds its note. Point at a line to read it.</dd>
+    <dt>Save as</dt><dd>WAV is the sound chosen, synth or piano. JSON holds the settings and, for each chord, its frequencies and measures.</dd>
+    <dt>Import JSON</dt><dd>Opens a progression saved as JSON, with its settings and any chords changed by hand.</dd>
+  </dl>
+
+  <h2>Chord selection</h2>
+  <dl>
+    <dt>Consonance</dt><dd>The least and most consonant chord allowed, by the TIV and nothing else.</dd>
+    <dt class="not-chords">Distance</dt><dd class="not-chords">How near or far neighbouring chords may be, by the TIV.</dd>
+    <dt>3, 4, 5 notes</dt><dd>One size at a time, because the TIV scores larger chords lower. When you change size, the consonance range moves to keep the same share of chords.</dd>
+    <dt>Mode</dt><dd>Keeps every chord inside one mode. Modes that share their notes are listed once: Dorian on D is Diatonic from C, Hijaz on G is Harmonic minor from C. The maqam and gamelan modes are approximations. If a mode has few consonant chords, the consonance range extends lower to include more.</dd>
+  </dl>
+
+  <h2>The bar at the top</h2>
+  <dl>
+    <dt>31-EDO</dt><dd>Every note on its step. Ratios are only approximated, so they are written with ≈.</dd>
+    <dt>Adaptive JI</dt><dd>Each chord takes its exact ratios, centred on the 31 steps. A chord without ratios stays in 31-EDO.</dd>
+    <dt>Ratios</dt><dd>Shown where the notes match one harmonic series within 12 cents, using harmonics 1, 3, 5, 7, 9, 11, 15, 21, 25 and 27 and their octaves. They have no say in which chords are chosen.</dd>
+    <dt>Synth, Piano</dt><dd>The synth has exactly the overtones the roughness is computed from. A piano’s are slightly stretched, so differences between tunings are clearer on the synth.</dd>
+    <dt>Implied fundamental</dt><dd>Adds a bass: the note the ratios are overtones of. For a chord without ratios, it doubles the lowest voice instead. This note is calculated from the ratios; listeners may not hear it as implied.</dd>
+  </dl>
+
+  <h2 class="not-chords">Keyboard</h2>
+  <dl class="not-chords">
+    <dt>Keys</dt><dd>The chord’s mode, or the one you chose in Chord selection, always near C4. When the chord changes, each key moves only as far as the new mode needs, and a key held down glides there. On the piano, held notes keep ringing at their old pitch.</dd>
+  </dl>
+
+  <h2>OSC</h2>
+  <dl>
+    <dt>In and out</dt><dd>In the downloaded version, chords and keys are also sent as OSC, and OSC can control the page. Browsers cannot send OSC, so the hosted web version has none. See Settings.</dd>
+  </dl>
+
+  <h2>Measures</h2>
+  <dl>
+    <dt>Roughness</dt><dd>How much the overtones beat. It depends on the tuning and the voicing; the TIV depends on neither.</dd>
+    <dt>Coefficients</dt><dd>One circle for each part of the TIV; its size is the weight. On circle 5, one octave goes 5 times round, so notes 6 steps apart fall almost on the same spot. The small marks are the chord’s notes and the dot is their average: near the rim, the notes fall together. Press a circle to see it large. The lines lead to the chord before; together they make up the distance.</dd>
+  </dl>
+</div>
+</body>
+</html>

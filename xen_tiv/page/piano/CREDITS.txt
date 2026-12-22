@@ -1,0 +1,11 @@
+Salamander Grand Piano, a Yamaha C5 recorded by Alexander Holm.
+https://github.com/sfzinstruments/SalamanderGrandPiano
+
+Licence: Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+
+Changed here: the MP3 versions distributed with Tone.js
+(https://tonejs.github.io/audio/salamander/) were cut to 9 seconds with a
+fade, mixed to one channel and encoded again.
+
+The rest of xen-TIV is under the MIT licence; these recordings are not.

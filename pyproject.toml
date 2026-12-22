@@ -1,0 +1,26 @@
+[project]
+name = "xen-tiv"
+version = "0.1.0"
+description = "xen-TIV: the Tonal Interval Vector adapted to 31-EDO: consonance, voice leading, modes and adaptive just intonation"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "numpy>=2.0",
+]
+
+[project.scripts]
+xen-tiv = "xen_tiv.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.13"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[dependency-groups]
+dev = ["pytest>=8", "scipy>=1.13"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
